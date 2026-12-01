@@ -6,7 +6,9 @@ import cors from 'cors';
 import express from 'express';
 import { createAIProviderFromEnv } from '@accesslayer/shared/ai';
 import aiRoutes from './routes/ai.js';
+import reportRoutes from './routes/report.js';
 import scanRoutes from './routes/scan.js';
+import telemetryRoutes from './routes/telemetry.js';
 import { getDb } from './services/db.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -52,6 +54,8 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/ai', aiRoutes);
 app.use('/api', scanRoutes);
+app.use('/api', reportRoutes);
+app.use('/api', telemetryRoutes);
 
 // Ensure SQLite schema initializes on startup
 getDb();
