@@ -1,0 +1,41 @@
+{
+  "name": "accesslayer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Runtime accessibility-repair Chrome extension and site-owner WCAG 2.2 AA remediation dashboard",
+  "workspaces": [
+    "shared",
+    "extension",
+    "server",
+    "dashboard",
+    "demo-site"
+  ],
+  "scripts": {
+    "dev": "concurrently -n demo,server,dash -c cyan,green,magenta \"npm run dev --workspace=demo-site\" \"npm run dev --workspace=server\" \"npm run dev --workspace=dashboard\"",
+    "dev:demo": "npm run dev --workspace=demo-site",
+    "dev:server": "npm run dev --workspace=server",
+    "dev:dashboard": "npm run dev --workspace=dashboard",
+    "build": "npm run build --workspace=shared && npm run build --workspace=server && npm run build --workspace=dashboard && npm run build:extension",
+    "build:extension": "npm run build --workspace=shared && npm run build --workspace=extension",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "typecheck": "npm run typecheck --workspace=shared && npm run typecheck --workspace=extension && npm run typecheck --workspace=server && npm run typecheck --workspace=dashboard",
+    "seed": "npm run seed --workspace=server"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.16.0",
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^22.10.1",
+    "concurrently": "^9.1.0",
+    "eslint": "^9.16.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.0",
+    "vitest": "^2.1.8"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

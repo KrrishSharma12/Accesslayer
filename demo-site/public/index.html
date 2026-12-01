@@ -1,0 +1,239 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title></title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <img src="/assets/pixel.png" width="1" height="1" style="position:absolute;opacity:0.01;pointer-events:none;" />
+
+    <div class="top-bar" id="top-header">
+      <div class="top-bar-inner">
+        <div class="brand-group">
+          <img src="/assets/bank-logo.png" width="44" height="44" class="brand-logo" />
+          <div>
+            <div class="brand-name">BharatSecure Bank</div>
+            <div class="brand-sub">Public Sector Digital Banking &amp; Citizen Payments</div>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <input type="text" placeholder="Search IFSC, UPI or Services" class="search-input" id="global-search" />
+          <button class="icon-btn fa-search" onclick="handleSearch()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          </button>
+          <button class="icon-btn fa-bell" onclick="openSecurityModal()">🔔</button>
+          <button class="icon-btn raw-svg-btn" onclick="refreshBalance()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M23 4v6h-6" />
+              <path d="M1 20v-6h6" />
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+            </svg>
+          </button>
+          <button class="icon-btn fa-bars" onclick="toggleQuickMenu()">☰</button>
+        </div>
+      </div>
+
+      <div class="nav-strip" id="primary-nav">
+        <div class="nav-item active" onclick="navigateSection('overview-section')">Overview</div>
+        <div class="nav-item" id="nav-payments" onclick="navigateSection('payments-section')">Payments</div>
+        <div class="nav-item" onclick="navigateSection('transactions-section')">Statements</div>
+        <div class="nav-item" onclick="navigateSection('services-section')">Govt Schemes</div>
+        <div class="nav-item" onclick="openSecurityModal()">KYC Alerts</div>
+      </div>
+    </div>
+
+    <div class="page-wrapper" id="main-container">
+      <div class="advisory-ticker">
+        <span class="warn-badge">IMPORTANT ADVISORY</span>
+        <span class="muted-notice">
+          RBI mandates 2-factor authentication for all NEFT/IMPS transactions above ₹10,000.
+        </span>
+        <span class="faint-link" onclick="openSecurityModal()">Verify KYC Alert</span>
+      </div>
+
+      <div class="hero-grid" id="overview-section">
+        <div class="card account-card">
+          <h1>BharatSecure NetBanking</h1>
+          <p class="muted-notice">
+            Savings Account • A/C No: <strong>XXXX-XXXX-4821</strong> • IFSC: BHAR0001042 (Connaught Place, New Delhi)
+          </p>
+          <div class="balance-row">
+            <div>
+              <div class="sub-caption">Available Balance</div>
+              <div class="balance-amount" id="balance-display">₹ 1,48,750.50</div>
+            </div>
+            <div class="quick-tiles">
+              <div class="action-tile" onclick="navigateSection('payments-section')">Pay via NEFT/UPI</div>
+              <div class="action-tile" onclick="downloadReceipt()">Download Passbook</div>
+            </div>
+          </div>
+          <div class="tiny-actions-row">
+            <a href="#payments-section" class="faint-link">View Payment Limits</a>
+            <button class="tiny-icon-btn fa-download" onclick="downloadReceipt()">⬇</button>
+            <span class="tiny-link" onclick="openSecurityModal()">Freeze Debit Card</span>
+          </div>
+        </div>
+
+        <div class="card promo-card">
+          <img src="/assets/upi-promo.png" width="320" height="120" class="promo-img" />
+          <div class="promo-copy">
+            <div class="promo-title">BHIM BharatQR &amp; Instant UPI</div>
+            <div class="muted-notice">Zero-fee merchant &amp; utility bill settlements across India.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="card" id="payments-section">
+          <h4>Quick Fund Transfer &amp; Payments</h4>
+          <p class="sub-caption">Send money instantly via IMPS, NEFT, or RTGS.</p>
+
+          <form id="transfer-form" onsubmit="submitTransfer(event)">
+            <div class="form-row">
+              <div class="fake-label">Beneficiary Account Number</div>
+              <input type="text" id="accNo" placeholder="Enter 12-digit Account No" class="field-input" />
+            </div>
+
+            <div class="form-row">
+              <div class="fake-label">IFSC Code</div>
+              <input type="text" id="ifscCode" placeholder="e.g. BHAR0001042" class="field-input" />
+            </div>
+
+            <div class="form-row split-row">
+              <div>
+                <div class="fake-label">Amount (INR)</div>
+                <input type="number" id="amountInr" placeholder="Amount in ₹" class="field-input" />
+              </div>
+              <div>
+                <div class="fake-label">Transfer Mode</div>
+                <select id="transferMode" class="field-input">
+                  <option value="IMPS">IMPS (Instant)</option>
+                  <option value="NEFT">NEFT (24x7)</option>
+                  <option value="RTGS">RTGS (₹2L+)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="fake-label">Remarks</div>
+              <input type="text" id="remarks" placeholder="Optional payment note" class="field-input" />
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="primary-btn">Proceed to Pay</button>
+              <div class="secondary-fake-btn" onclick="resetTransfer()">Clear Form</div>
+            </div>
+            <div id="transfer-feedback" class="transfer-feedback"></div>
+          </form>
+        </div>
+
+        <div class="card" id="transactions-section">
+          <div class="card-header-flex">
+            <h6>Recent Transactions</h6>
+            <button class="tiny-icon-btn fa-download" onclick="downloadReceipt()">⬇</button>
+          </div>
+          <p class="sub-caption">Last 5 cleared ledger entries for Savings A/C 4821</p>
+
+          <table class="ledger-table" id="tx-table">
+            <tbody>
+              <tr class="table-header-row">
+                <td>Date</td>
+                <td>Particulars</td>
+                <td>Ref ID</td>
+                <td>Amount</td>
+                <td>Status</td>
+              </tr>
+              <tr>
+                <td>01 Dec</td>
+                <td>BESCOM Electricity Bill</td>
+                <td>UPI/982341</td>
+                <td class="debit">- ₹ 2,480.00</td>
+                <td>Settled</td>
+              </tr>
+              <tr>
+                <td>28 Nov</td>
+                <td>Salary Credit - NIC</td>
+                <td>NEFT/441092</td>
+                <td class="credit">+ ₹ 68,500.00</td>
+                <td>Credited</td>
+              </tr>
+              <tr>
+                <td>25 Nov</td>
+                <td>IRCTC Rail Ticket</td>
+                <td>UPI/774120</td>
+                <td class="debit">- ₹ 1,345.00</td>
+                <td>Settled</td>
+              </tr>
+              <tr>
+                <td>21 Nov</td>
+                <td>PM Jan Dhan Subsidy</td>
+                <td>DBT/112084</td>
+                <td class="credit">+ ₹ 2,000.00</td>
+                <td>Credited</td>
+              </tr>
+              <tr>
+                <td>18 Nov</td>
+                <td>Airtel Broadband</td>
+                <td>IMPS/553019</td>
+                <td class="debit">- ₹ 999.00</td>
+                <td>Settled</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card services-card" id="services-section">
+        <div class="services-flex">
+          <img src="/assets/security-badge.png" width="72" height="72" />
+          <div class="services-body">
+            <h5>Citizen Services &amp; Security Compliance</h5>
+            <p class="muted-notice">
+              Link Aadhaar e-KYC, download Form 16A TDS certificates, or enroll in Atal Pension Yojana.
+              24x7 Toll-Free Helpline: 1800-425-0018.
+            </p>
+            <div class="service-links">
+              <a href="#payments-section" class="faint-link">Pay Utility Bills</a>
+              <a href="#transactions-section" class="faint-link">Download Annual Statement</a>
+              <span class="tiny-link" onclick="openSecurityModal()">Review RBI Security Alert</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="site-footer" id="portal-footer">
+      <div class="footer-inner">
+        <span class="muted-notice">© 2026 BharatSecure Bank Ltd. Regulated by Reserve Bank of India.</span>
+        <span class="faint-link" onclick="openSecurityModal()">Grievance Redressal</span>
+      </div>
+    </div>
+
+    <!-- Intentionally keyboard-trapping modal (no Esc handler, traps Tab until repaired) -->
+    <div id="security-modal" class="modal-backdrop" style="display:none;">
+      <div class="modal-box">
+        <div class="modal-head">
+          <span class="modal-title">RBI Security &amp; KYC Verification</span>
+          <button class="icon-btn fa-close" id="modal-close-btn" onclick="closeSecurityModal()">✕</button>
+        </div>
+        <p class="muted-notice">
+          Your Aadhaar e-KYC verification is active. Never share your OTP, PIN, or CVV with anyone.
+        </p>
+        <div class="form-row">
+          <input type="text" id="otp-input" placeholder="Enter 6-digit OTP to test" class="field-input" />
+        </div>
+        <div class="modal-actions">
+          <button class="primary-btn" id="modal-confirm-btn" onclick="confirmKyc()">Verify Now</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
