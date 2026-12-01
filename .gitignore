@@ -11,3 +11,4 @@ server/data/*.db-wal
 server/data/*.db-shm
 playwright-report/
 test-results/
+debug.log
