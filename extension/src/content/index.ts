@@ -1,8 +1,13 @@
 import type { ExtensionSiteSettings } from '@accesslayer/shared';
+import { applyProfilesToDocument } from '../profiles/index.js';
 import { AccessLayerEngine } from './engine.js';
 import { saveSettings } from './storage.js';
 
-const engine = new AccessLayerEngine();
+const engine = new AccessLayerEngine((settings) => {
+  const host = window.location.hostname || 'localhost';
+  const enabled = settings.enabled && !settings.disabledHosts.includes(host);
+  applyProfilesToDocument(document, settings.profiles, enabled);
+});
 
 // Initialize on document_idle
 void engine.init();
