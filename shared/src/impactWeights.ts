@@ -21,7 +21,7 @@ export const IMPACT_ORDER: Record<ImpactLevel, number> = {
  *   weightedPenalty = sum over each violation of:
  *     IMPACT_WEIGHTS[impact] * (1 + Math.log2(Math.max(1, nodeCount)))
  *   denominator = Math.max(10, passesCount + violations.length * 4)
- *   penaltyRatio = weightedPenalty / (denominator * 2.2)
+ *   penaltyRatio = weightedPenalty / (denominator * 2.9)
  *   score = Math.round(100 * Math.exp(-penaltyRatio))
  *
  * Properties:
@@ -48,7 +48,7 @@ export function computeAccessibilityScore(
   }
 
   const denominator = Math.max(10, passesCount + violations.length * 4);
-  const penaltyRatio = weightedPenalty / (denominator * 2.2);
+  const penaltyRatio = weightedPenalty / (denominator * 2.9);
   const rawScore = 100 * Math.exp(-penaltyRatio);
   return Math.max(0, Math.min(100, Math.round(rawScore)));
 }

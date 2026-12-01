@@ -1,0 +1,52 @@
+import { Router, type Request, type Response } from 'express';
+import rateLimit from 'express-rate-limit';
+import { z } from 'zod';
+import { getScanById, listScanHistory, runAccessibilityScan } from '../services/scanner.js';
+
+const router = Router();
+
+const scanLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 12,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many scan requests. Please wait a minute.' },
+});
+
+const ScanRequestSchema = z.object({
+  url: z.string().min(4).max(2048),
+});
+
+router.post('/scan', scanLimiter, async (req: Request, res: Response) => {
+  const parsed = ScanRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please provide a valid URL.', details: parsed.error.flatten() });
+    return;
+  }
+
+  try {
+    const result = await runAccessibilityScan(parsed.data.url);
+    res.json(result);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Scan failed.';
+    const status = msg.includes('SSRF') || msg.includes('blocked') || msg.includes('Invalid URL') || msg.includes('permitted')
+      ? 400
+      : 500;
+    res.status(status).json({ error: msg });
+  }
+});
+
+router.get('/scans', (_req: Request, res: Response) => {
+  res.json({ scans: listScanHistory() });
+});
+
+router.get('/scans/:scanId', (req: Request, res: Response) => {
+  const scan = getScanById(String(req.params['scanId'] || ''));
+  if (!scan) {
+    res.status(404).json({ error: 'Scan not found.' });
+    return;
+  }
+  res.json(scan);
+});
+
+export default router;
