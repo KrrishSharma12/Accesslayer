@@ -181,13 +181,60 @@ export class AccessLayerEngine {
     }
   }
 
+  private async getLocalAiCache<T>(key: string): Promise<T | null> {
+    if (typeof chrome === 'undefined' || !chrome.storage?.local) return null;
+    return new Promise((resolve) => {
+      chrome.storage.local.get(['accesslayer_ai_cache'], (res) => {
+        const map = (res['accesslayer_ai_cache'] as Record<string, T> | undefined) || {};
+        resolve(map[key] ?? null);
+      });
+    });
+  }
+
+  private async setLocalAiCache<T>(key: string, val: T): Promise<void> {
+    if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
+    return new Promise((resolve) => {
+      chrome.storage.local.get(['accesslayer_ai_cache'], (res) => {
+        const map = (res['accesslayer_ai_cache'] as Record<string, T> | undefined) || {};
+        map[key] = val;
+        // Keep cache bounded to 150 entries
+        const keys = Object.keys(map);
+        if (keys.length > 150) {
+          delete map[keys[0]!];
+        }
+        chrome.storage.local.set({ accesslayer_ai_cache: map }, () => resolve());
+      });
+    });
+  }
+
+  private hashKey(raw: string): string {
+    let h = 2166136261;
+    for (let i = 0; i < raw.length; i++) {
+      h ^= raw.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return `h${(h >>> 0).toString(16)}_${raw.length}`;
+  }
+
   private async callAiDescribeImage(input: DescribeImageInput): Promise<DescribeImageOutput | null> {
     if (!this.settings.aiEnabled) return null;
+    const cacheKey = this.hashKey(`img:${input.imageBase64 || input.imageUrl || input.filename}`);
+    const cached = await this.getLocalAiCache<DescribeImageOutput>(cacheKey);
+    if (cached) return cached;
+
     if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
       return new Promise((resolve) => {
         chrome.runtime.sendMessage(
           { type: 'AL_AI_DESCRIBE_IMAGE', payload: input, apiBaseUrl: this.settings.apiBaseUrl },
-          (res) => resolve(res?.ok ? (res.data as DescribeImageOutput) : null),
+          (res) => {
+            if (res?.ok && res.data) {
+              const out = res.data as DescribeImageOutput;
+              void this.setLocalAiCache(cacheKey, out);
+              resolve(out);
+            } else {
+              resolve(null);
+            }
+          },
         );
       });
     }
@@ -196,11 +243,23 @@ export class AccessLayerEngine {
 
   private async callAiInferLabel(input: InferLabelInput): Promise<InferLabelOutput | null> {
     if (!this.settings.aiEnabled) return null;
+    const cacheKey = this.hashKey(`lbl:${input.tag}:${input.htmlSnippet}`);
+    const cached = await this.getLocalAiCache<InferLabelOutput>(cacheKey);
+    if (cached) return cached;
+
     if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
       return new Promise((resolve) => {
         chrome.runtime.sendMessage(
           { type: 'AL_AI_INFER_LABEL', payload: input, apiBaseUrl: this.settings.apiBaseUrl },
-          (res) => resolve(res?.ok ? (res.data as InferLabelOutput) : null),
+          (res) => {
+            if (res?.ok && res.data) {
+              const out = res.data as InferLabelOutput;
+              void this.setLocalAiCache(cacheKey, out);
+              resolve(out);
+            } else {
+              resolve(null);
+            }
+          },
         );
       });
     }

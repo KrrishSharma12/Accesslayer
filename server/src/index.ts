@@ -1,0 +1,63 @@
+import 'dotenv/config';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+import cors from 'cors';
+import express from 'express';
+import { createAIProviderFromEnv } from '@accesslayer/shared/ai';
+import aiRoutes from './routes/ai.js';
+import { getDb } from './services/db.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+
+const app = express();
+const port = Number(process.env.PORT || 3001);
+const dashboardOrigin = process.env.DASHBOARD_ORIGIN || 'http://localhost:3000';
+const demoOrigin = process.env.DEMO_SITE_ORIGIN || 'http://localhost:4000';
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+      if (
+        origin === dashboardOrigin ||
+        origin === demoOrigin ||
+        origin.startsWith('chrome-extension://')
+      ) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error(`Origin ${origin} not allowed by CORS`));
+    },
+    credentials: false,
+  }),
+);
+
+app.use(express.json({ limit: '1mb' }));
+
+app.get('/api/health', (_req, res) => {
+  const ai = createAIProviderFromEnv(process.env);
+  res.json({
+    ok: true,
+    aiProvider: ai.name,
+    aiModel: ai.model,
+    aiConfigured: ai.isConfigured(),
+  });
+});
+
+app.use('/api/ai', aiRoutes);
+
+// Ensure SQLite schema initializes on startup
+getDb();
+
+if (process.env.NODE_ENV !== 'test') {
+  app.listen(port, () => {
+    console.log(`[server] AccessLayer API listening on http://localhost:${port}`);
+  });
+}
+
+export { app };
