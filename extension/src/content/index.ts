@@ -1,5 +1,6 @@
 import type { ExtensionSiteSettings } from '@accesslayer/shared';
 import { applyProfilesToDocument } from '../profiles/index.js';
+import { CommandBarController } from '../voice/index.js';
 import { AccessLayerEngine } from './engine.js';
 import { saveSettings } from './storage.js';
 
@@ -9,8 +10,18 @@ const engine = new AccessLayerEngine((settings) => {
   applyProfilesToDocument(document, settings.profiles, enabled);
 });
 
-// Initialize on document_idle
+const commandBar = new CommandBarController({
+  getSettings: () => engine.getSnapshot().settings,
+  updateSettings: async (next) => {
+    await saveSettings(next);
+    return engine.updateSettings(next);
+  },
+  announce: (msg) => engine.announce(msg),
+});
+
+// Initialize engine and Alt+Shift+A shortcut on document_idle
 void engine.init();
+commandBar.initShortcut();
 
 if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -41,6 +52,12 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
     if (message.type === 'AL_REVERT_ALL') {
       engine.revertAll();
       sendResponse({ ok: true, data: engine.getSnapshot() });
+      return false;
+    }
+
+    if (message.type === 'AL_TOGGLE_COMMAND_BAR') {
+      commandBar.toggle();
+      sendResponse({ ok: true });
       return false;
     }
 
