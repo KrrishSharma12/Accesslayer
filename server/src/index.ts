@@ -16,8 +16,13 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
-const dashboardOrigin = process.env.DASHBOARD_ORIGIN || 'http://localhost:3000';
-const demoOrigin = process.env.DEMO_SITE_ORIGIN || 'http://localhost:4000';
+const dashboardOrigin = (process.env.DASHBOARD_ORIGIN || 'http://localhost:3000').replace(/\/+$/, '');
+const demoOrigin = (process.env.DEMO_SITE_ORIGIN || 'http://localhost:4000').replace(/\/+$/, '');
+const allowedOrigins = new Set(
+  [dashboardOrigin, demoOrigin, ...(process.env.ALLOWED_ORIGINS || '').split(',')]
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean),
+);
 
 app.use(
   cors({
@@ -26,11 +31,8 @@ app.use(
         callback(null, true);
         return;
       }
-      if (
-        origin === dashboardOrigin ||
-        origin === demoOrigin ||
-        origin.startsWith('chrome-extension://')
-      ) {
+      const cleanOrigin = origin.replace(/\/+$/, '');
+      if (allowedOrigins.has(cleanOrigin) || cleanOrigin.startsWith('chrome-extension://')) {
         callback(null, true);
         return;
       }

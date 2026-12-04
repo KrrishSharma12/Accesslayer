@@ -35,7 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 Scan History
               </Link>
               <a
-                href="http://localhost:4000"
+                href={process.env.NEXT_PUBLIC_DEMO_SITE_URL || 'http://localhost:4000'}
                 target="_blank"
                 rel="noreferrer"
                 className="text-amber-300 hover:text-amber-200 underline underline-offset-4"

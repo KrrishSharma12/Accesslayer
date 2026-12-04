@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: accesslayer-api
+    runtime: docker
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "3001"
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DASHBOARD_ORIGIN
+        sync: false
+      - key: DEMO_SITE_ORIGIN
+        sync: false
+      - key: ALLOW_DEMO_SITE_SCAN
+        value: "false"
+      - key: DATABASE_PATH
+        value: /var/data/accesslayer.db
+    disk:
+      name: accesslayer-data
+      mountPath: /var/data
+      sizeGB: 1
+
+  - type: web
+    name: accesslayer-demo
+    runtime: static
+    staticPublishPath: ./demo-site/public
+    buildCommand: ""
