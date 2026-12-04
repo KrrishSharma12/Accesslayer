@@ -29,6 +29,9 @@ export const contrastFixer: Fixer = {
   },
 
   apply(node: Element, ctx: FixerContext): FixerApplyResult {
+    if (ctx.profiles.highContrastTheme) {
+      return { applied: false, before: '', after: '', source: 'rule' };
+    }
     if (!(node instanceof HTMLElement)) {
       return { applied: false, before: '', after: '', source: 'rule' };
     }

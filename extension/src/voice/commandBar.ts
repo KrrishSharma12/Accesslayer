@@ -382,20 +382,20 @@ export class CommandBarController {
     this.speak(`Activated ${label}`);
   }
 
-  private startListening(): void {
+  private startListening(lang = 'en-IN', retried = false): void {
     const win = window as unknown as {
       SpeechRecognition?: new () => SpeechRecognitionLike;
       webkitSpeechRecognition?: new () => SpeechRecognitionLike;
     };
     const Rec = win.SpeechRecognition || win.webkitSpeechRecognition;
     if (!Rec) {
-      this.setFeedback('SpeechRecognition is not available in this browser. Type your command instead.');
+      this.setFeedback('SpeechRecognition is not available in this browser. Type your command above.');
       return;
     }
 
     this.stopListening();
     const rec = new Rec();
-    rec.lang = 'en-IN';
+    rec.lang = lang;
     rec.interimResults = false;
     rec.maxAlternatives = 1;
 
@@ -409,14 +409,40 @@ export class CommandBarController {
       void this.runCommand(transcript);
     };
     rec.onerror = (ev) => {
-      this.setFeedback(`Voice input error: ${ev.error || 'unavailable'}. You can type a command below.`);
+      const code = ev.error || 'unavailable';
+      if (code === 'network' && !retried) {
+        this.startListening('en-US', true);
+        return;
+      }
+      if (code === 'network') {
+        this.setFeedback(
+          'Browser voice recognition needs Google Chrome with internet access to Google speech services (Edge, Brave, and offline environments block it). Type a command above or click a quick command below:',
+          [
+            { label: 'go to payments', onPick: () => void this.runCommand('go to payments') },
+            { label: 'read the table', onPick: () => void this.runCommand('read the table') },
+            { label: 'list headings', onPick: () => void this.runCommand('list headings') },
+            { label: 'turn on dyslexia mode', onPick: () => void this.runCommand('turn on dyslexia mode') },
+          ],
+        );
+      } else if (code === 'not-allowed' || code === 'service-not-allowed') {
+        this.setFeedback(
+          'Microphone permission was denied. Allow microphone access for this site or type a command above.',
+        );
+      } else {
+        this.setFeedback(`Voice input error (${code}). Type a command above instead.`);
+      }
+      this.shadow?.querySelector<HTMLInputElement>('#al-cmd-input')?.focus();
     };
     rec.onend = () => {
       if (micBtn) micBtn.textContent = 'Speak';
     };
 
     this.recognition = rec;
-    rec.start();
+    try {
+      rec.start();
+    } catch {
+      this.setFeedback('Could not start microphone. Type a command above instead.');
+    }
   }
 
   private stopListening(): void {

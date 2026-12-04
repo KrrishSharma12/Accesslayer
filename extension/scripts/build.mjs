@@ -1,9 +1,11 @@
-import { build } from 'vite';
-import react from '@vitejs/plugin-react';
+import esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import postcss from 'postcss';
+import tailwindcss from 'tailwindcss';
+import autoprefixer from 'autoprefixer';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -37,7 +39,6 @@ function makeIconPng(size) {
       const idx = row + 1 + x * 4;
       const dist = Math.hypot(x - cx, y - cy);
       if (dist <= size * 0.45) {
-        // Blue circle with white accessibility star/A
         const inCore = dist <= size * 0.16 || (Math.abs(x - cx) < size * 0.08 && y > cy * 0.55);
         if (inCore) {
           raw[idx] = 255; raw[idx + 1] = 255; raw[idx + 2] = 255; raw[idx + 3] = 255;
@@ -64,69 +65,76 @@ function makeIconPng(size) {
 async function run() {
   fs.rmSync(distDir, { recursive: true, force: true });
   fs.mkdirSync(distDir, { recursive: true });
+  fs.mkdirSync(path.join(distDir, 'assets'), { recursive: true });
 
-  // 1. Build popup (React + Tailwind)
-  await build({
-    root: path.join(rootDir, 'src/popup'),
-    base: './',
-    plugins: [react()],
-    css: {
-      postcss: path.join(rootDir, 'postcss.config.cjs'),
-    },
-    build: {
-      outDir: distDir,
-      emptyOutDir: false,
-      rollupOptions: {
-        input: path.join(rootDir, 'src/popup/popup.html'),
-        output: {
-          entryFileNames: 'popup.js',
-          chunkFileNames: 'chunks/[name].js',
-          assetFileNames: 'assets/[name][extname]',
-        },
-      },
-    },
-  });
+  // 1. Build popup CSS via PostCSS + Tailwind
+  const cssInPath = path.join(rootDir, 'src/popup/index.css');
+  const cssIn = fs.readFileSync(cssInPath, 'utf8');
+  const cssOut = await postcss([
+    tailwindcss(path.join(rootDir, 'tailwind.config.cjs')),
+    autoprefixer(),
+  ]).process(cssIn, { from: cssInPath, to: path.join(distDir, 'assets/popup.css') });
+  fs.writeFileSync(path.join(distDir, 'assets/popup.css'), cssOut.css, 'utf8');
 
-  // 2. Build content script (self-contained IIFE for MV3)
-  await build({
-    root: rootDir,
-    build: {
-      outDir: distDir,
-      emptyOutDir: false,
-      lib: {
-        entry: path.join(rootDir, 'src/content/index.ts'),
-        name: 'AccessLayerContent',
-        formats: ['iife'],
-        fileName: () => 'content.js',
-      },
-      rollupOptions: {
-        output: {
-          inlineDynamicImports: true,
-        },
-      },
+  // 2. Build popup JS (React + Tailwind) with esbuild
+  await esbuild.build({
+    entryPoints: [path.join(rootDir, 'src/popup/main.tsx')],
+    bundle: true,
+    minify: true,
+    format: 'esm',
+    target: 'chrome120',
+    outfile: path.join(distDir, 'popup.js'),
+    loader: { '.css': 'empty' },
+    define: {
+      'process.env.NODE_ENV': '"production"',
     },
   });
 
-  // 3. Build background service worker (ESM)
-  await build({
-    root: rootDir,
-    build: {
-      outDir: distDir,
-      emptyOutDir: false,
-      lib: {
-        entry: path.join(rootDir, 'src/background/index.ts'),
-        formats: ['es'],
-        fileName: () => 'background.js',
-      },
-      rollupOptions: {
-        output: {
-          inlineDynamicImports: true,
-        },
-      },
+  // Write popup.html referencing compiled popup.js and assets/popup.css
+  const popupHtml = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AccessLayer</title>
+    <link rel="stylesheet" href="./assets/popup.css" />
+  </head>
+  <body class="bg-slate-50 text-slate-900">
+    <div id="root"></div>
+    <script type="module" src="./popup.js"></script>
+  </body>
+</html>
+`;
+  fs.writeFileSync(path.join(distDir, 'popup.html'), popupHtml, 'utf8');
+
+  // 3. Build content script (self-contained IIFE for MV3)
+  await esbuild.build({
+    entryPoints: [path.join(rootDir, 'src/content/index.ts')],
+    bundle: true,
+    minify: true,
+    format: 'iife',
+    globalName: 'AccessLayerContent',
+    target: 'chrome120',
+    outfile: path.join(distDir, 'content.js'),
+    define: {
+      'process.env.NODE_ENV': '"production"',
     },
   });
 
-  // 4. Copy manifest.json, icons, and fonts
+  // 4. Build background service worker (ESM)
+  await esbuild.build({
+    entryPoints: [path.join(rootDir, 'src/background/index.ts')],
+    bundle: true,
+    minify: true,
+    format: 'esm',
+    target: 'chrome120',
+    outfile: path.join(distDir, 'background.js'),
+    define: {
+      'process.env.NODE_ENV': '"production"',
+    },
+  });
+
+  // 5. Copy manifest.json, icons, and fonts
   fs.copyFileSync(path.join(rootDir, 'manifest.json'), path.join(distDir, 'manifest.json'));
 
   const iconsDir = path.join(distDir, 'icons');

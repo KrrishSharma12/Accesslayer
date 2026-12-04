@@ -42,6 +42,23 @@ app.use(
 
 app.use(express.json({ limit: '1mb' }));
 
+app.get('/', (_req, res) => {
+  res.json({
+    service: 'AccessLayer API Server',
+    dashboardUrl: dashboardOrigin,
+    demoSiteUrl: demoOrigin,
+    health: '/api/health',
+    endpoints: [
+      'POST /api/scan',
+      'GET /api/scans',
+      'GET /api/report/:scanId',
+      'GET /api/telemetry',
+      'POST /api/ai/describe-image',
+      'POST /api/ai/infer-label',
+    ],
+  });
+});
+
 app.get('/api/health', (_req, res) => {
   const ai = createAIProviderFromEnv(process.env);
   res.json({

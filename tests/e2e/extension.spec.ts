@@ -26,10 +26,14 @@ async function waitForUrl(url: string, timeoutMs = 15_000): Promise<void> {
 
 test.describe('AccessLayer Extension & Dogfood Audit', () => {
   let demoProc: ChildProcess | null = null;
+  const demoUrl = 'http://localhost:4099';
 
   test.beforeAll(async () => {
-    demoProc = spawn('node', ['demo-site/server.mjs'], { stdio: 'ignore' });
-    await waitForUrl('http://localhost:4000');
+    demoProc = spawn('node', ['demo-site/server.mjs'], {
+      stdio: 'ignore',
+      env: { ...process.env, DEMO_PORT: '4099' },
+    });
+    await waitForUrl(demoUrl);
   });
 
   test.afterAll(() => {
@@ -59,7 +63,7 @@ test.describe('AccessLayer Extension & Dogfood Audit', () => {
       const extId = sw.url().split('/')[2]!;
 
       const page = await context.newPage();
-      await page.goto('http://localhost:4000', { waitUntil: 'networkidle' });
+      await page.goto(demoUrl, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1600);
 
       // Verify core DOM repairs
@@ -117,6 +121,28 @@ test.describe('AccessLayer Extension & Dogfood Audit', () => {
         return res.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
       });
       expect(popupAxe).toEqual([]);
+
+      // Toggle Dark High-Contrast in Profiles tab and verify page content stays visible with zero contrast failures
+      await popup.getByRole('tab', { name: /Profiles/i }).click();
+      await popup.getByLabel('Dark High-Contrast').check();
+      await page.waitForTimeout(800);
+
+      await expect(page.locator('h1')).toBeVisible();
+      await expect(page.locator('#accNo')).toBeVisible();
+      await expect(page.locator('#tx-table')).toBeVisible();
+
+      const hcTextAndBg = await page.evaluate(() => {
+        const h1 = document.querySelector('h1');
+        const p = document.querySelector('.muted-notice');
+        return {
+          bodyBg: window.getComputedStyle(document.body).backgroundColor,
+          h1Color: h1 ? window.getComputedStyle(h1).color : '',
+          pColor: p ? window.getComputedStyle(p).color : '',
+        };
+      });
+      expect(hcTextAndBg.bodyBg).toBe('rgb(11, 15, 25)');
+      expect(hcTextAndBg.h1Color).toBe('rgb(248, 250, 252)');
+      expect(hcTextAndBg.pColor).toBe('rgb(248, 250, 252)');
     } finally {
       await context.close();
       fs.rmSync(userDataDir, { recursive: true, force: true });

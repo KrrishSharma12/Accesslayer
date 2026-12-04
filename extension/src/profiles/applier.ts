@@ -166,21 +166,71 @@ export function applyProfilesToDocument(
     rules.push(`
       html, body {
         background-color: #0b0f19 !important;
+        background-image: none !important;
         color: #f8fafc !important;
       }
-      body *:not([data-al-ui="true"]):not([data-al-ui="true"] *):not(img):not(svg):not(path) {
-        background-color: #0f172a !important;
+      body *:not([data-al-ui="true"]):not([data-al-ui="true"] *):not(img):not(svg):not(path):not(circle):not(rect):not(line) {
         color: #f8fafc !important;
         border-color: #94a3b8 !important;
+        text-shadow: none !important;
       }
-      a, [role="link"] {
+      body header:not([data-al-ui="true"]),
+      body nav:not([data-al-ui="true"]),
+      body main:not([data-al-ui="true"]),
+      body footer:not([data-al-ui="true"]),
+      body section:not([data-al-ui="true"]),
+      body article:not([data-al-ui="true"]),
+      body aside:not([data-al-ui="true"]),
+      body table:not([data-al-ui="true"]),
+      body th:not([data-al-ui="true"]),
+      body td:not([data-al-ui="true"]),
+      body .card:not([data-al-ui="true"]),
+      body .top-bar:not([data-al-ui="true"]),
+      body .nav-strip:not([data-al-ui="true"]),
+      body .advisory-ticker:not([data-al-ui="true"]),
+      body .site-footer:not([data-al-ui="true"]),
+      body .modal-box:not([data-al-ui="true"]) {
+        background-color: #111827 !important;
+        background-image: none !important;
+      }
+      body .modal-backdrop:not([data-al-ui="true"]) {
+        background-color: rgba(0, 0, 0, 0.8) !important;
+      }
+      body div:not(.card):not(.top-bar):not(.nav-strip):not(.advisory-ticker):not(.site-footer):not(.modal-box):not(.modal-backdrop):not([data-al-ui="true"]),
+      body span:not([data-al-ui="true"]),
+      body p:not([data-al-ui="true"]),
+      body li:not([data-al-ui="true"]) {
+        background-color: transparent !important;
+      }
+      body input:not([data-al-ui="true"]),
+      body select:not([data-al-ui="true"]),
+      body textarea:not([data-al-ui="true"]) {
+        background-color: #1e293b !important;
+        color: #f8fafc !important;
+        border: 2px solid #94a3b8 !important;
+      }
+      body input::placeholder,
+      body textarea::placeholder {
+        color: #cbd5e1 !important;
+        opacity: 1 !important;
+      }
+      body a:not([data-al-ui="true"]),
+      body [role="link"]:not([data-al-ui="true"]) {
         color: #fde047 !important;
         text-decoration: underline !important;
       }
-      button, [role="button"], input[type="submit"] {
+      body button:not([data-al-ui="true"]),
+      body [role="button"]:not([data-al-ui="true"]),
+      body input[type="submit"]:not([data-al-ui="true"]) {
         background-color: #1e293b !important;
         color: #ffffff !important;
         border: 2px solid #fde047 !important;
+      }
+      body svg:not([data-al-ui="true"] svg) {
+        color: #f8fafc !important;
+      }
+      body img:not([data-al-ui="true"] img) {
+        background-color: transparent !important;
       }
     `);
   }

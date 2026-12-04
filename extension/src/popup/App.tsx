@@ -65,6 +65,7 @@ export function App() {
   }, []);
 
   const updateSettings = async (next: ExtensionSiteSettings) => {
+    setSnapshot((prev) => (prev ? { ...prev, settings: next } : prev));
     await sendToPage({ type: 'AL_UPDATE_SETTINGS', payload: next });
   };
 
