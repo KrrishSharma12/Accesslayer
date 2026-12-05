@@ -8,7 +8,11 @@ import { ArrowRight, Globe, Loader2, Play, Sparkles } from 'lucide-react';
 import { ImpactWidget } from '@/components/ImpactWidget';
 import { fetchScanHistory, startScan } from '@/lib/api';
 
-const DEMO_URL = process.env.NEXT_PUBLIC_DEMO_SITE_URL || 'http://localhost:4000';
+const DEMO_URL =
+  process.env.NEXT_PUBLIC_DEMO_SITE_URL ||
+  (process.env.NODE_ENV === 'production'
+    ? 'https://demositte.vercel.app'
+    : 'http://localhost:4000');
 
 export default function HomePage() {
   const router = useRouter();

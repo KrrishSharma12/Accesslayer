@@ -5,7 +5,10 @@
   "version": "0.1.0",
   "description": "Detects and repairs WCAG 2.2 AA accessibility barriers on live websites with personalized disability profiles and voice commands.",
   "permissions": ["activeTab", "scripting", "storage"],
-  "host_permissions": ["http://localhost:3001/*"],
+  "host_permissions": [
+    "https://accesslayer.onrender.com/*",
+    "http://localhost:3001/*"
+  ],
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",

@@ -13,3 +13,4 @@ server/data/*.json
 playwright-report/
 test-results/
 debug.log
+*.zip

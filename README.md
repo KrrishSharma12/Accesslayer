@@ -48,7 +48,15 @@ flowchart TB
 
 ---
 
-## Quick Start
+## Live Deployment & Judge Quick Test
+
+- **Backend API (Render + MongoDB Atlas):** https://accesslayer.onrender.com
+- **BharatSecure Demo Bank Portal:** https://demositte.vercel.app
+- **Extension Release ZIP (for Judges):** Download `AccessLayer-extension.zip` from [GitHub Releases](https://github.com/KrrishSharma12/Accesslayer/releases/latest), unzip it, open `chrome://extensions` → enable **Developer mode** → **Load unpacked** → select the unzipped folder, then visit https://demositte.vercel.app (or press `Alt+Shift+A` for the Command Bar).
+
+---
+
+## Quick Start (Local Development)
 
 ### 1. Install & Configure
 ```bash

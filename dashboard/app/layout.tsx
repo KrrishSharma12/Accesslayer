@@ -35,7 +35,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 Scan History
               </Link>
               <a
-                href={process.env.NEXT_PUBLIC_DEMO_SITE_URL || 'http://localhost:4000'}
+                href={
+                  process.env.NEXT_PUBLIC_DEMO_SITE_URL ||
+                  (process.env.NODE_ENV === 'production'
+                    ? 'https://demositte.vercel.app'
+                    : 'http://localhost:4000')
+                }
                 target="_blank"
                 rel="noreferrer"
                 className="text-amber-300 hover:text-amber-200 underline underline-offset-4"

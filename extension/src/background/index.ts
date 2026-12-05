@@ -11,9 +11,16 @@ chrome.commands.onCommand.addListener(async (command) => {
   }
 });
 
+declare const __AL_API_BASE_URL__: string | undefined;
+
+const DEFAULT_API_URL =
+  typeof __AL_API_BASE_URL__ !== 'undefined'
+    ? __AL_API_BASE_URL__
+    : 'https://accesslayer.onrender.com';
+
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (!message || typeof message.type !== 'string') return false;
-  const baseUrl = (message.apiBaseUrl as string | undefined) || 'http://localhost:3001';
+  const baseUrl = (message.apiBaseUrl as string | undefined) || DEFAULT_API_URL;
 
   if (message.type === 'AL_AI_DESCRIBE_IMAGE') {
     fetch(`${baseUrl}/api/ai/describe-image`, {

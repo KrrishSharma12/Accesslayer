@@ -16,12 +16,19 @@ export const DEFAULT_PROFILES: ProfileSettings = {
   boldFocusRing: false,
 };
 
+declare const __AL_API_BASE_URL__: string | undefined;
+
+const DEFAULT_API_URL =
+  typeof __AL_API_BASE_URL__ !== 'undefined'
+    ? __AL_API_BASE_URL__
+    : 'https://accesslayer.onrender.com';
+
 export const DEFAULT_SETTINGS: ExtensionSiteSettings = {
   enabled: true,
   disabledHosts: [],
   aiEnabled: false,
   telemetryOptIn: false,
-  apiBaseUrl: 'http://localhost:3001',
+  apiBaseUrl: DEFAULT_API_URL,
   profiles: DEFAULT_PROFILES,
 };
 

@@ -76,6 +76,8 @@ async function run() {
   ]).process(cssIn, { from: cssInPath, to: path.join(distDir, 'assets/popup.css') });
   fs.writeFileSync(path.join(distDir, 'assets/popup.css'), cssOut.css, 'utf8');
 
+  const apiBaseUrl = process.env.VITE_API_BASE_URL || 'https://accesslayer.onrender.com';
+
   // 2. Build popup JS (React + Tailwind) with esbuild
   await esbuild.build({
     entryPoints: [path.join(rootDir, 'src/popup/main.tsx')],
@@ -87,6 +89,7 @@ async function run() {
     loader: { '.css': 'empty' },
     define: {
       'process.env.NODE_ENV': '"production"',
+      __AL_API_BASE_URL__: JSON.stringify(apiBaseUrl),
     },
   });
 
@@ -118,6 +121,7 @@ async function run() {
     outfile: path.join(distDir, 'content.js'),
     define: {
       'process.env.NODE_ENV': '"production"',
+      __AL_API_BASE_URL__: JSON.stringify(apiBaseUrl),
     },
   });
 
@@ -131,6 +135,7 @@ async function run() {
     outfile: path.join(distDir, 'background.js'),
     define: {
       'process.env.NODE_ENV': '"production"',
+      __AL_API_BASE_URL__: JSON.stringify(apiBaseUrl),
     },
   });
 
