@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "installCommand": "npm --prefix .. install --workspace=shared --workspace=dashboard --include-workspace-root",
-  "buildCommand": "npm --prefix .. run build --workspace=shared && npm run build"
+  "installCommand": "cd .. && npm install --workspace=shared --workspace=dashboard --include-workspace-root",
+  "buildCommand": "cd .. && npm run build --workspace=shared && npm run build --workspace=dashboard"
 }
