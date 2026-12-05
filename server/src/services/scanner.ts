@@ -52,12 +52,38 @@ export async function runAccessibilityScan(rawUrl: string): Promise<ScanResult> 
   try {
     const context = await browser.newContext({
       viewport: { width: 1280, height: 800 },
+      bypassCSP: true,
     });
     const page = await context.newPage();
-    await page.goto(validUrl.toString(), { waitUntil: 'networkidle', timeout: 30_000 });
+    await page.goto(validUrl.toString(), { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
+    await page.waitForTimeout(500);
 
-    // Inject bundled axe-core (no CDN)
-    await page.addScriptTag({ content: axeSource });
+    // Respect anti-bot / CAPTCHA gates without attempting to solve or bypass them
+    const isBotGate = await page.evaluate(() => {
+      const title = (document.title || '').toLowerCase();
+      const bodyText = (document.body?.innerText || '').toLowerCase();
+      const hasTurnstile = Boolean(
+        document.querySelector('iframe[src*="challenges.cloudflare.com"], #challenge-running, #cf-challenge-running'),
+      );
+      const hasCaptcha = Boolean(
+        document.querySelector('.g-recaptcha, .h-captcha, iframe[src*="recaptcha"], iframe[src*="hcaptcha"]'),
+      );
+      return (
+        hasTurnstile ||
+        (hasCaptcha && bodyText.length < 400) ||
+        (title.includes('just a moment') && bodyText.includes('verify you are human'))
+      );
+    });
+
+    if (isBotGate) {
+      throw new Error(
+        'This site is protected by an anti-bot or CAPTCHA challenge and cannot be scanned automatically.',
+      );
+    }
+
+    // Inject bundled axe-core via runtime evaluation (no CDN, no DOM <script> mutation)
+    await page.evaluate(axeSource);
 
     const beforeRaw = (await page.evaluate(async () => {
       const w = window as unknown as {

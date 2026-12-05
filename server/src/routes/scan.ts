@@ -29,9 +29,13 @@ router.post('/scan', scanLimiter, async (req: Request, res: Response) => {
     res.json(result);
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Scan failed.';
-    const status = msg.includes('SSRF') || msg.includes('blocked') || msg.includes('Invalid URL') || msg.includes('permitted')
-      ? 400
-      : 500;
+    const isClientBlocked =
+      msg.includes('SSRF') ||
+      msg.includes('blocked') ||
+      msg.includes('Invalid URL') ||
+      msg.includes('permitted');
+    const isBotGate = msg.includes('anti-bot') || msg.includes('CAPTCHA');
+    const status = isClientBlocked ? 400 : isBotGate ? 422 : 500;
     res.status(status).json({ error: msg });
   }
 });
