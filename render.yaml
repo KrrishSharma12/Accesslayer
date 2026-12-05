@@ -21,8 +21,10 @@ services:
         sync: false
       - key: ALLOW_DEMO_SITE_SCAN
         value: "false"
-      - key: DATABASE_PATH
-        value: /var/data/accesslayer.db
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB_NAME
+        value: accesslayer
     disk:
       name: accesslayer-data
       mountPath: /var/data

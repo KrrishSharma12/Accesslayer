@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
 import type { AxeViolationSummary, ImpactLevel, ScanHistoryItem, ScanResult } from '@accesslayer/shared';
-import { getDb } from './db.js';
+import { findScanById, listScans, saveScan } from './db.js';
 import { generatePatchesForViolations, type NodeContextInfo } from './patchGenerator.js';
 import { buildRankedIssues, buildScanSummary, scoreViolations } from './scorer.js';
 import { validateScanTargetUrl } from './ssrfGuard.js';
@@ -281,72 +281,21 @@ export async function runAccessibilityScan(rawUrl: string): Promise<ScanResult> 
       afterScreenshot,
     };
 
-    saveScanResult(result);
+    await saveScanResult(result);
     return result;
   } finally {
     await browser.close();
   }
 }
 
-export function saveScanResult(result: ScanResult): void {
-  const db = getDb();
-  db.prepare(
-    `INSERT INTO scans (scan_id, url, title, score, projected_score, total_issues, critical_count, result_json, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(scan_id) DO UPDATE SET
-       score = excluded.score,
-       projected_score = excluded.projected_score,
-       result_json = excluded.result_json`,
-  ).run(
-    result.scanId,
-    result.url,
-    result.title,
-    result.score,
-    result.projectedScore,
-    result.summary.totalIssues,
-    result.summary.byImpact.critical,
-    JSON.stringify(result),
-    result.createdAt,
-  );
+export async function saveScanResult(result: ScanResult): Promise<void> {
+  await saveScan(result);
 }
 
-export function getScanById(scanId: string): ScanResult | null {
-  const db = getDb();
-  const row = db
-    .prepare('SELECT result_json FROM scans WHERE scan_id = ?')
-    .get(scanId) as { result_json: string } | undefined;
-  if (!row) return null;
-  return JSON.parse(row.result_json) as ScanResult;
+export async function getScanById(scanId: string): Promise<ScanResult | null> {
+  return findScanById(scanId);
 }
 
-export function listScanHistory(limit = 30): ScanHistoryItem[] {
-  const db = getDb();
-  const rows = db
-    .prepare(
-      `SELECT scan_id, url, title, created_at, score, projected_score, total_issues, critical_count
-       FROM scans
-       ORDER BY created_at DESC
-       LIMIT ?`,
-    )
-    .all(limit) as Array<{
-    scan_id: string;
-    url: string;
-    title: string;
-    created_at: string;
-    score: number;
-    projected_score: number;
-    total_issues: number;
-    critical_count: number;
-  }>;
-
-  return rows.map((r) => ({
-    scanId: r.scan_id,
-    url: r.url,
-    title: r.title,
-    createdAt: r.created_at,
-    score: r.score,
-    projectedScore: r.projected_score,
-    totalIssues: r.total_issues,
-    criticalCount: r.critical_count,
-  }));
+export async function listScanHistory(limit = 30): Promise<ScanHistoryItem[]> {
+  return listScans(limit);
 }

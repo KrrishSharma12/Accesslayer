@@ -36,12 +36,12 @@ router.post('/scan', scanLimiter, async (req: Request, res: Response) => {
   }
 });
 
-router.get('/scans', (_req: Request, res: Response) => {
-  res.json({ scans: listScanHistory() });
+router.get('/scans', async (_req: Request, res: Response) => {
+  res.json({ scans: await listScanHistory() });
 });
 
-router.get('/scans/:scanId', (req: Request, res: Response) => {
-  const scan = getScanById(String(req.params['scanId'] || ''));
+router.get('/scans/:scanId', async (req: Request, res: Response) => {
+  const scan = await getScanById(String(req.params['scanId'] || ''));
   if (!scan) {
     res.status(404).json({ error: 'Scan not found.' });
     return;

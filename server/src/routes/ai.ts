@@ -38,7 +38,7 @@ router.post('/describe-image', async (req: Request, res: Response) => {
   const cacheKey = sha256(
     `img:${data.imageBase64 || data.imageUrl || data.filename}:${data.contextText}`,
   );
-  const cached = getAiCache(cacheKey);
+  const cached = await getAiCache(cacheKey);
   if (cached) {
     res.json({ ...(cached as object), cached: true });
     return;
@@ -47,7 +47,7 @@ router.post('/describe-image', async (req: Request, res: Response) => {
   const provider = createAIProviderFromEnv(process.env);
   try {
     const result = await provider.describeImage(data);
-    setAiCache(cacheKey, 'describe-image', result);
+    await setAiCache(cacheKey, 'describe-image', result);
     res.json({ ...result, cached: false });
   } catch {
     const fallback = await fallbackProvider.describeImage(data);
@@ -64,7 +64,7 @@ router.post('/infer-label', async (req: Request, res: Response) => {
 
   const data = parsed.data;
   const cacheKey = sha256(`lbl:${data.tag}:${data.htmlSnippet}:${data.contextText}`);
-  const cached = getAiCache(cacheKey);
+  const cached = await getAiCache(cacheKey);
   if (cached) {
     res.json({ ...(cached as object), cached: true });
     return;
@@ -73,7 +73,7 @@ router.post('/infer-label', async (req: Request, res: Response) => {
   const provider = createAIProviderFromEnv(process.env);
   try {
     const result = await provider.inferLabel(data);
-    setAiCache(cacheKey, 'infer-label', result);
+    await setAiCache(cacheKey, 'infer-label', result);
     res.json({ ...result, cached: false });
   } catch {
     const fallback = await fallbackProvider.inferLabel(data);

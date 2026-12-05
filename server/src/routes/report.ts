@@ -4,9 +4,9 @@ import { getScanById } from '../services/scanner.js';
 
 const router = Router();
 
-router.get('/report/:scanId', (req: Request, res: Response) => {
+router.get('/report/:scanId', async (req: Request, res: Response) => {
   const scanId = String(req.params['scanId'] || '');
-  const scan = getScanById(scanId);
+  const scan = await getScanById(scanId);
   if (!scan) {
     res.status(404).json({ error: 'Scan not found.' });
     return;

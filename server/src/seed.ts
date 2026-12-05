@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { createTwoFilesPatch } from 'diff';
 import type { ScanResult } from '@accesslayer/shared';
-import { getDb } from './services/db.js';
+import { closeDb, initDb, seedDefaultTelemetry } from './services/db.js';
 import { runAccessibilityScan, saveScanResult } from './services/scanner.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -172,21 +172,8 @@ function buildOfflineDemoScan(): ScanResult {
 }
 
 async function main() {
-  const db = getDb();
-
-  // Seed anonymous telemetry
-  const now = new Date().toISOString();
-  db.prepare(
-    `INSERT INTO telemetry (domain, fixes_count, ai_fixes_count, fixer_counts_json, updated_at)
-     VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT(domain) DO NOTHING`,
-  ).run(
-    'localhost',
-    56,
-    3,
-    JSON.stringify({ 'missing-alt': 4, 'unlabeled-controls': 11, contrast: 17, 'focus-and-keyboard': 12 }),
-    now,
-  );
+  const mode = await initDb();
+  await seedDefaultTelemetry();
 
   // Try live Playwright scan against demo-site if it's running; otherwise seed offline demo scan
   try {
@@ -194,8 +181,9 @@ async function main() {
     if (ping.ok) {
       const liveScan = await runAccessibilityScan('http://localhost:4000');
       liveScan.scanId = 'demo-bharatsecure-bank';
-      saveScanResult(liveScan);
-      console.log(`[seed] Seeded live BharatSecure scan (${liveScan.score} -> ${liveScan.projectedScore})`);
+      await saveScanResult(liveScan);
+      console.log(`[seed:${mode}] Seeded live BharatSecure scan (${liveScan.score} -> ${liveScan.projectedScore})`);
+      await closeDb();
       return;
     }
   } catch {
@@ -203,8 +191,9 @@ async function main() {
   }
 
   const offline = buildOfflineDemoScan();
-  saveScanResult(offline);
-  console.log(`[seed] Seeded offline demo scan (${offline.scanId}: ${offline.score} -> ${offline.projectedScore})`);
+  await saveScanResult(offline);
+  console.log(`[seed:${mode}] Seeded offline demo scan (${offline.scanId}: ${offline.score} -> ${offline.projectedScore})`);
+  await closeDb();
 }
 
 main().catch((err) => {

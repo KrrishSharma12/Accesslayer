@@ -9,7 +9,7 @@ import aiRoutes from './routes/ai.js';
 import reportRoutes from './routes/report.js';
 import scanRoutes from './routes/scan.js';
 import telemetryRoutes from './routes/telemetry.js';
-import { getDb } from './services/db.js';
+import { getDbMode, initDb } from './services/db.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
@@ -65,6 +65,7 @@ app.get('/api/health', (_req, res) => {
   const ai = createAIProviderFromEnv(process.env);
   res.json({
     ok: true,
+    dbMode: getDbMode(),
     aiProvider: ai.name,
     aiModel: ai.model,
     aiConfigured: ai.isConfigured(),
@@ -76,13 +77,15 @@ app.use('/api', scanRoutes);
 app.use('/api', reportRoutes);
 app.use('/api', telemetryRoutes);
 
-// Ensure SQLite schema initializes on startup
-getDb();
-
-if (process.env.NODE_ENV !== 'test') {
-  app.listen(port, () => {
-    console.log(`[server] AccessLayer API listening on http://localhost:${port}`);
-  });
+async function start() {
+  const dbMode = await initDb();
+  if (process.env.NODE_ENV !== 'test') {
+    app.listen(port, () => {
+      console.log(`[server] AccessLayer API listening on http://localhost:${port} (db: ${dbMode})`);
+    });
+  }
 }
+
+void start();
 
 export { app };
