@@ -9,12 +9,12 @@ flowchart LR
   User["End User Browser"] --> Ext["MV3 Extension (axe-core + 7 Fixers + Profiles + Voice Bar)"]
   Ext -->|Optional AI consent ON| Proxy["Express Server (/api/ai/*)"]
   Ext -->|Opt-in domain count| Telemetry["Express Telemetry (/api/telemetry)"]
-  Proxy --> Cache["SQLite Cache (ai_cache)"]
+  Proxy --> Cache["MongoDB Cache (ai_cache)"]
   Proxy --> Gemini["AIProvider (Gemini Vision / Heuristic Fallback)"]
   Owner["Site Owner"] --> Dash["Next.js Dashboard (localhost:3000)"]
   Dash --> ScanAPI["POST /api/scan (SSRF Guard + Playwright + axe-core)"]
   ScanAPI --> Scorer["Scorer + Patch Generator"]
-  Scorer --> ScansDB["SQLite (scans)"]
+  Scorer --> ScansDB["MongoDB (scans)"]
   Dash --> PDF["GET /api/report/:scanId (PDFKit)"]
 ```
 
@@ -32,7 +32,7 @@ flowchart LR
 2. Playwright Chromium opens the target at `1280x800` (30s timeout), injects bundled `axe-core`, collects violations, DOM context, and `beforeScreenshot`.
 3. `patchGenerator.ts` builds unified code diffs (`diff`) using deterministic templates + optional Gemini enrichment.
 4. Playwright runs a simulated-fixed pass in-page, re-runs `axe-core`, computes the verified `projectedScore`, and captures `afterScreenshot`.
-5. Results persist to SQLite (`scans` table) and feed `/scan/[id]`, `/history`, and `/api/report/:scanId`.
+5. Results persist to MongoDB (`scans` collection, or local JSON fallback when `MONGODB_URI` is unset) and feed `/scan/[id]`, `/history`, and `/api/report/:scanId`.
 
 ---
 
@@ -95,6 +95,6 @@ Implemented fixers:
 ---
 
 ## 5. Design Decisions Log
-- **Vite multi-entry build (`extension/scripts/build.mjs`)**: Outputs a self-contained IIFE `content.js`, ESM `background.js`, and React/Tailwind `popup.html` without fragile plugin coupling.
+- **esbuild + PostCSS/Tailwind extension bundler (`extension/scripts/build.mjs`)**: Outputs a self-contained IIFE `content.js`, ESM `background.js`, and React/Tailwind `popup.html` quickly without native bundler issues.
 - **Swappable AIProvider (`shared/src/ai/`)**: Uses native `fetch` against Gemini REST API + `HeuristicFallbackProvider` so the system degrades gracefully offline or without an API key.
-- **SQLite (`better-sqlite3`)**: Zero-config embedded persistence for scan history, AI hash cache, and anonymous telemetry.
+- **MongoDB (`mongodb` driver) + Local JSON fallback**: Persistent cloud storage via MongoDB Atlas (`scans`, `ai_cache`, `telemetry` collections) with automatic local JSON fallback (`LOCAL_DB_PATH`) when `MONGODB_URI` is unset.

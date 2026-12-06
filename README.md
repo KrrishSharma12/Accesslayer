@@ -29,7 +29,7 @@ flowchart TB
     Scan["/api/scan (SSRF Guard + Playwright + Scorer + PatchGen)"]
     Report["/api/report/:id (PDFKit)"]
     Telemetry["/api/telemetry (Opt-in Domain Counts)"]
-    DB[(SQLite: ai_cache, scans, telemetry)]
+    DB[(MongoDB: ai_cache, scans, telemetry)]
     AI --> DB
     Scan --> DB
     Telemetry --> DB
@@ -95,7 +95,9 @@ npm run dev
 | `DASHBOARD_ORIGIN` | `http://localhost:3000` | Allowed CORS origin for dashboard |
 | `DEMO_SITE_ORIGIN` | `http://localhost:4000` | Demo portal origin |
 | `ALLOW_DEMO_SITE_SCAN` | `true` | Allows scanning `localhost:4000` in dev while blocking all other private/loopback IPs |
-| `DATABASE_PATH` | `./data/accesslayer.db` | SQLite file path (relative to `server/`) |
+| `MONGODB_URI` | *(optional)* | MongoDB / MongoDB Atlas connection string (`mongodb+srv://...`); falls back to `LOCAL_DB_PATH` when unset |
+| `MONGODB_DB_NAME` | `accesslayer` | MongoDB database name |
+| `LOCAL_DB_PATH` | `./data/accesslayer.json` | Local JSON store path (relative to `server/`) used when `MONGODB_URI` is empty |
 
 ---
 
